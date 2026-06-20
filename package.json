@@ -1,0 +1,36 @@
+{
+  "name": "fieldmemo",
+  "version": "0.1.0",
+  "description": "Local-first deployment memory for FDEs.",
+  "license": "Apache-2.0",
+  "type": "commonjs",
+  "bin": {
+    "fieldmemo": "./bin/fieldmemo.js"
+  },
+  "files": [
+    "bin",
+    "lib",
+    "samples",
+    "examples",
+    "docs",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "test": "node tests/smoke.test.js"
+  },
+  "keywords": [
+    "fde",
+    "forward-deployed-engineer",
+    "deployment",
+    "ai",
+    "cli",
+    "slack",
+    "linear",
+    "notion",
+    "github"
+  ]
+}
