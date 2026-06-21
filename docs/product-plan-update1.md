@@ -4,6 +4,8 @@
 
 Fieldmemo should be a local-first vertical memory layer for FDE deployments.
 
+Positioning update: the adoption wedge should lead with current-deployment preflight and next-meeting value. The memory graph remains the durable product core, but it should be introduced after the FDE sees concrete risks, missing evidence, and questions they can use in the next customer conversation. See `docs/product-plan-update2.md` for the preflight-first roadmap.
+
 The product turns scattered deployment traces from Slack, Teams, Linear, Notion, docs, tickets, calls, and notes into approved, cited memory cards. Those cards cluster into cross-customer patterns that product, sales, and future FDEs can reuse before the next deployment.
 
 The core is not a static brief generator. Briefs are one output. The core is a deployment learning system.
@@ -642,4 +644,3 @@ And get:
 - operator workflow warnings
 
 The product wins if FDEs log less but the organization learns more.
-
