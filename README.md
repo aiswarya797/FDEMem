@@ -1,29 +1,18 @@
 # fieldmemo
 
-Local-first vertical deployment memory for Forward Deployed Engineers.
+Deployment preflight and memory for Forward Deployed Engineering teams.
 
-`fieldmemo` connects to the tools around a customer deployment, pulls scattered context into a local repo, and turns field traces into approved, cited memory cards:
+`fieldmemo` reads the scattered traces around a customer deployment and turns them into the artifact an FDE needs before the next meeting:
 
-- integration blockers
-- deployment risks
-- operator workarounds
-- product gaps
-- reusable patterns
-- eval criteria
-- sales scoping signals
+- top deployment risks
+- missing owners, access, systems, data, and eval evidence
+- sales assumptions to verify before scope hardens
+- operator workflow gaps and workarounds
+- first end-to-end slice suggestions
+- product-gap evidence with citations
+- next questions for the customer, sales, product, or delivery team
 
-Not another knowledge base. A shared memory layer for what each deployment teaches the next one.
-
-Core idea:
-
-```txt
-deployment traces
--> memory candidates
--> FDE review
--> approved memory cards
--> cross-customer patterns
--> preflight, product digest, sales risks, briefs
-```
+The first payoff is current-deployment clarity. Approved, reusable memory compounds as a side effect.
 
 ## Install
 
@@ -40,16 +29,24 @@ When published:
 npm install -g fieldmemo
 ```
 
-Requires Node.js 18+.
+Requires Node.js 22.5+ for the local SQLite store.
 
-## Five-minute demo
+## Five-minute kickoff demo
 
 ```bash
 fieldmemo demo
+fieldmemo preflight northstar-logistics
+```
+
+Start with the preflight. It should tell you what is risky, what evidence is missing, and what to ask before kickoff.
+
+Then, if you want an interactive notebook:
+
+```bash
 fieldmemo serve --customer northstar-logistics
 ```
 
-Open the printed localhost URL and ask:
+Open the printed localhost URL and ask follow-up questions like:
 
 ```txt
 What is missing before kickoff?
@@ -73,20 +70,29 @@ export OLLAMA_HOST=http://localhost:11434
 ```bash
 fieldmemo init
 fieldmemo onboard acme
-fieldmemo sync acme
-fieldmemo patterns acme
+fieldmemo preflight acme
+fieldmemo review acme --for preflight
+fieldmemo changes acme
+fieldmemo serve --customer acme
+fieldmemo backup verify
 fieldmemo brief acme
 ```
 
-`onboard` is the main command. It configures available connectors, syncs traces, extracts memory candidates, and opens the approval flow when running in a terminal.
+`onboard` is the main ingestion command. It configures available connectors, syncs traces, extracts memory candidates, and opens the approval flow when running in a terminal.
+
+`preflight` is the main first-use artifact. Run it before kickoff, before a customer call, or before scope hardens. Use `review` to approve or reject claims that should become durable memory, then generate a fuller `brief` when you need a longer handoff.
 
 For a fast local trial with files:
 
 ```bash
-fieldmemo onboard acme --path ./exports/acme --approve-all
-fieldmemo patterns acme
-fieldmemo brief acme
+fieldmemo onboard acme --path ./exports/acme
+fieldmemo preflight acme
+fieldmemo review acme --for preflight
+fieldmemo changes acme
+fieldmemo review acme --for changes
 ```
+
+`--approve-all` exists for disposable demos and automation, but it is not the recommended path for team memory. Durable claims should be reviewed in context before they are reused.
 
 For live tools:
 
@@ -102,27 +108,44 @@ fieldmemo onboard acme --slack-channel C123 --notion --linear-team ENG --github-
 Outputs stay local:
 
 ```txt
-.fieldmemo/              local config and source index
+.fieldmemo/              local config, SQLite database, source index, sync state
 sources/{customer}/      normalized source traces
 memory/candidates/       proposed field memories awaiting review
 memory/cards/            approved memory cards as JSON + Markdown
 memory/clusters/         recurring cross-customer pattern clusters
 memory/preflight/        before-deployment risk briefs
+memory/changes/          deployment change digests
 memory/product-digest.md product-gap and product-learning evidence
 memory/sales-risks.md    sales scoping risks and questions
 briefs/{customer}.md     deployment discovery brief
 ```
 
-## Memory workflow
+SQLite is the source of truth after `fieldmemo init`. Existing JSON and Markdown files are kept as backup/export artifacts. One-time migration imports legacy source traces, candidates, approved cards, and clusters; approved cards with missing source evidence are skipped and logged in the audit log instead of becoming broken memory.
+
+## Current FDE workflow
 
 FDE-facing commands stay small:
 
 ```txt
 onboard   set up a customer and build first memory
-sync      refresh traces and extract new candidates
-patterns  show reusable cross-customer lessons
-brief     generate a customer deployment brief
+preflight show risks, missing evidence, and next questions
+changes  show new deltas: blockers, resolved blockers, decisions, questions, gaps, and mitigations
+review    approve or reject claims before they become durable memory
+brief     generate a longer customer deployment brief with handoff blocks
+sync      refresh traces after new meetings or tool updates
+serve     open the deployment notebook
 ```
+
+Other workflow outputs:
+
+```txt
+product-digest  cited product-gap evidence
+sales-risks     scoping questions and delivery red flags
+patterns        repeated cross-customer lessons
+chat            exploratory Q&A after the core artifact
+```
+
+## Memory model
 
 Internally, `onboard` and `sync` run the lower-level pipeline:
 
@@ -135,7 +158,25 @@ connectors
 -> pattern clusters
 ```
 
-The advanced commands still exist for debugging and automation: `connect`, `extract`, `review`, `preflight`, `product-digest`, `sales-risks`, `gaps`, `chat`, and `serve`.
+`sync` records connector state in SQLite. Folder sync tracks per-file hash/mtime, Slack uses timestamp cursors, Linear and GitHub use updated-time filters, and Notion records last-edited cursor metadata. Content hashes still provide final duplicate protection.
+
+Memory lifecycle states are explicit:
+
+```txt
+candidate -> local_only | approved | rejected
+approved  -> pattern_candidate -> confirmed_pattern
+approved  -> stale | superseded
+```
+
+`lessons` shows recurrence-1 approved memory. `patterns` shows repeated memory only. High-risk memory with old evidence is marked `stale`; newer resolved evidence can mark an older blocker `superseded`. Artifacts keep stale and superseded memories visible in freshness/conflict sections instead of silently hiding them.
+
+`changes` uses connector sync state plus a local changes cursor. If the last sync imported no new traces, it renders "No meaningful changes since the last sync"; if a changes digest already showed the current deltas, it does not repeat them. Use `fieldmemo changes acme --all` to force a pending-candidate view.
+
+`review` records reviewer, role, reason, approval scope, and optional revalidation date. Product-gap memory enters `product-digest` only after product/admin approval unless `--include-unreviewed-product` is explicitly used.
+
+`export` writes portable JSON/Markdown artifacts. `backup verify` checks evidence citations against stored source traces and fails on broken references.
+
+The advanced commands still exist for debugging and automation: `connect`, `extract`, `review`, `preflight`, `product-digest`, `sales-risks`, `gaps`, `chat`, `serve`, `export`, and `backup verify`.
 
 ## How this differs from generic memory
 
@@ -213,7 +254,7 @@ If you omit `--github-repo`, Fieldmemo searches accessible GitHub issues/PRs for
 
 GitHub token is optional for public repos, recommended for private repos/rate limits.
 
-## Chat
+## Chat and notebook
 
 Terminal chat:
 
@@ -228,6 +269,8 @@ fieldmemo serve --customer acme --port 4738
 ```
 
 This is not generic "chat with docs." The system prompt is FDE-specific: operator context, integration risk, first slice, evals, scope, reusable patterns, and product gaps.
+
+The browser opens as a deployment notebook: preflight, changes, open questions, candidate review controls, approved lessons, product gaps, sales risks, and chat. Chat is secondary; the first screen shows deployment state without requiring a question.
 
 ## Brief
 
@@ -256,6 +299,9 @@ Without `--llm`, `fieldmemo` generates a deterministic evidence brief. With `--l
 - Secrets are read from environment variables, not stored by value.
 - `.fieldmemo/connections.json` stores connector config and env var names.
 - Sources and generated artifacts stay on your machine.
+- Source text is redacted before persistence for common emails, phone numbers, token-like secrets, bearer tokens, and card-like numbers. Context is redacted again before LLM calls.
+- Source traces track permission scope. Retrieval is customer/deployment scoped by default and denies cross-customer retrieval unless an explicit cross-customer mode is used.
+- Retrieval uses SQLite FTS, graph traversal over approved memory/conflict edges, local semantic expansion behind the vector-search interface, and task-aware reranking for preflight, product digest, sales risks, changes, patterns, brief, and chat.
 - LLM calls only happen when you use chat, serve, or `brief --llm`.
 - You choose OpenAI, Anthropic, Ollama, or retrieval-only mode.
 
@@ -271,16 +317,9 @@ It is a deployment learning system with human approval.
 
 ## Roadmap
 
-- Slack thread replies and user-name hydration
-- Jira connector
-- Google Drive/Docs connector
-- Teams export/import path
-- richer Linear filters by project/customer label
-- LLM-assisted memory extraction
-- richer graph clustering across customers
-- eval-set generator from operator feedback
-- MCP server for agent access
-- hosted/team version with permissions and SSO
+- richer connector coverage: Jira, Google Drive/Docs, Teams, and deeper Slack/Linear support
+- deeper notebook polish around review batching and handoff export
+- hosted/team version with SSO, permissions, and managed retention
 
 ## License
 
