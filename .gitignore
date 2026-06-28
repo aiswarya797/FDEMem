@@ -12,3 +12,6 @@ dist/
 
 # Local cache. Markdown outputs remain outside this folder.
 .fieldmemo/
+
+# Private strategy notes that should not be shared with the repo.
+.fieldmemo-private/

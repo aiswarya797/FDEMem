@@ -38,7 +38,7 @@ fieldmemo demo
 fieldmemo preflight northstar-logistics
 ```
 
-Start with the preflight. It should tell you what is risky, what evidence is missing, and what to ask before kickoff.
+Start with the preflight. The command prints the generated Markdown path; open that file to see what is risky, what evidence is missing, and what to ask before kickoff.
 
 Then, if you want an interactive notebook:
 
@@ -67,9 +67,11 @@ export OLLAMA_HOST=http://localhost:11434
 
 ## Real workflow
 
+For your own deployment, start with a local folder of notes or exports. Put Markdown, transcripts, copied Slack snippets, tickets, CSVs, or other customer traces in `./exports/acme`, then run:
+
 ```bash
 fieldmemo init
-fieldmemo onboard acme
+fieldmemo onboard acme --path ./exports/acme
 fieldmemo preflight acme
 fieldmemo review acme --for preflight
 fieldmemo changes acme
@@ -82,19 +84,9 @@ fieldmemo brief acme
 
 `preflight` is the main first-use artifact. Run it before kickoff, before a customer call, or before scope hardens. Use `review` to approve or reject claims that should become durable memory, then generate a fuller `brief` when you need a longer handoff.
 
-For a fast local trial with files:
-
-```bash
-fieldmemo onboard acme --path ./exports/acme
-fieldmemo preflight acme
-fieldmemo review acme --for preflight
-fieldmemo changes acme
-fieldmemo review acme --for changes
-```
-
 `--approve-all` exists for disposable demos and automation, but it is not the recommended path for team memory. Durable claims should be reviewed in context before they are reused.
 
-For live tools:
+Live tools are optional. If you want `onboard` to sync directly from your systems instead of a local folder:
 
 ```bash
 export NOTION_API_KEY=...
